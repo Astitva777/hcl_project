@@ -194,16 +194,3 @@ To rebuild the web dashboard after updating cleaned CSVs:
 ### 4. Power BI Dashboard (`returns_dashboard.pbix`)
 Open **Power BI Desktop** and follow [`powerbi/README_PowerBI_Setup.md`](powerbi/README_PowerBI_Setup.md) using `powerbi/theme.json`, `powerbi/measures.dax`, and `data/cleaned/` (or your Oracle views). Save the finished file as `powerbi/returns_dashboard.pbix`.
 
----
-
-## Deliverables Checklist
-- [x] Problem Statement & KPI Definitions (`reports/problem_statement_and_kpis.pdf`)
-- [x] ER Diagram / Star Schema (`diagrams/er_diagram.png`)
-- [x] Synthetic Data Generation Script (`src/01_generate_data.py`)
-- [x] Python Cleaning, Merging & EDA Notebook (`src/02_data_cleaning.py`, `src/03_data_merging.py`, `notebooks/exploratory_analysis.ipynb`)
-- [x] Oracle SQL DDL, Data Loading, Analysis Queries & Views (`sql/*.sql`)
-- [x] Data Quality Report (`reports/data_quality_report.pdf`, `reports/data_quality_report.csv`)
-- [x] Business Insights Summary (`reports/business_insights.pdf`)
-- [x] Power BI Kit (theme, DAX measures, setup guide, live mockup)
-- [ ] Power BI binary (`powerbi/returns_dashboard.pbix`) — assemble & save in Power BI Desktop
-- [ ] GitHub repository URL & demonstration video — publish & record for final submission
