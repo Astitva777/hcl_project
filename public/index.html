@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Returns &amp; Refund Analysis — Interactive Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #0F2744;
+      --navy-light: #1E3A5F;
+      --blue: #1D6FA5;
+      --teal: #0D9488;
+      --amber: #D97706;
+      --coral: #DC2626;
+      --bg: #EEF2F6;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #CBD5E1;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(120deg, var(--navy) 0%, #15345B 100%);
+      color: #fff;
+      padding: 18px 24px 0;
+      box-shadow: 0 2px 10px rgba(15, 39, 68, 0.18);
+    }
+    .header-top {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+    }
+    .brand h1 { font-size: 1.38rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 0.82rem; color: #CBD5E1; margin-top: 2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      font-size: 0.72rem; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.12); color: #E2E8F0;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    nav.tabs {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    nav.tabs button {
+      background: transparent;
+      border: none;
+      color: #CBD5E1;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 10px 16px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    nav.tabs button:hover { color: #fff; }
+    nav.tabs button.active { color: #fff; border-bottom-color: #38BDF8; }
+
+    main { max-width: 1400px; margin: 18px auto 40px; padding: 0 20px; }
+    .filters {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+    .filter-group label {
+      display: block; font-size: 0.72rem; font-weight: 700;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .filter-group select, .filter-group input {
+      width: 100%; padding: 7px 10px;
+      border: 1px solid var(--border); border-radius: 6px;
+      font-size: 0.84rem; color: var(--text); background: #F8FAFC;
+    }
+    .btn-reset {
+      padding: 8px 14px; border: 1px solid var(--blue); border-radius: 6px;
+      background: #fff; color: var(--blue); font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn-reset:hover { background: var(--blue); color: #fff; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--blue);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi.teal { border-top-color: var(--teal); }
+    .kpi.coral { border-top-color: var(--coral); }
+    .kpi.navy { border-top-color: var(--navy); }
+    .kpi.amber { border-top-color: var(--amber); }
+    .kpi .label { font-size: 0.71rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 1.52rem; font-weight: 700; color: var(--navy); margin: 6px 0 3px; }
+    .kpi .sub { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 1024px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 0.96rem; font-weight: 700; color: var(--navy);
+      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .card h2 span.hint { font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+    .chart-box { position: relative; height: 270px; }
+    .chart-box.tall { height: 310px; }
+
+    .table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; border: 1px solid #E2E8F0; border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    thead th {
+      position: sticky; top: 0;
+      background: var(--navy); color: #fff;
+      text-align: left; padding: 9px 10px; font-weight: 600; white-space: nowrap;
+    }
+    tbody td { padding: 7px 10px; border-bottom: 1px solid #E2E8F0; white-space: nowrap; }
+    tbody tr:nth-child(even) { background: #F8FAFC; }
+    tbody tr:hover { background: #EFF6FF; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .sev {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 700;
+    }
+    .sev.Critical { background: #FEE2E2; color: #991B1B; }
+    .sev.High { background: #FFEDD5; color: #9A3412; }
+    .sev.Medium { background: #FEF3C7; color: #92400E; }
+    .sev.Low { background: #E0F2FE; color: #075985; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .note {
+      background: #FFFBEB; border: 1px solid #FCD34D; color: #78350F;
+      border-radius: 8px; padding: 10px 14px; font-size: 0.8rem; margin-bottom: 14px;
+    }
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+    .dl-card {
+      background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .dl-card h3 { font-size: 0.9rem; color: var(--navy); }
+    .dl-card p { font-size: 0.78rem; color: var(--muted); }
+    .dl-card a {
+      align-self: flex-start; text-decoration: none;
+      background: var(--navy); color: #fff; padding: 6px 12px;
+      border-radius: 6px; font-size: 0.78rem; font-weight: 600;
+    }
+    .dl-card a:hover { background: var(--blue); }
+    img.diagram { width: 100%; height: auto; border-radius: 6px; border: 1px solid #E2E8F0; }
+    footer {
+      text-align: center; font-size: 0.76rem; color: var(--muted);
+      padding: 16px; border-top: 1px solid var(--border); background: #fff;
+    }
+    #loading { text-align: center; padding: 60px; color: var(--muted); font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>Product Returns &amp; Refund Analysis</h1>
+        <p>Retail &amp; E-Commerce Analytics Dashboard &bull; Python (Pandas) &bull; Oracle SQL &bull; Power BI &bull; Vercel Live Demo</p>
+      </div>
+      <div class="badges">
+        <span class="badge">Seed 42 Dataset</span>
+        <span class="badge" id="meta-range">Jan 2024 – Oct 2026</span>
+        <span class="badge">Currency: INR (₹)</span>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="active" data-tab="overview">Overview Dashboard</button>
+      <button data-tab="products">Products &amp; 5-SKU Verification</button>
+      <button data-tab="quality">Data Quality Audit</button>
+      <button data-tab="reports">ER Diagram &amp; Reports</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="loading">Loading cleaned dataset…</div>
+
+    <div id="app" style="display:none;">
+      <!-- Global Slicers -->
+      <section class="filters" id="slicer-bar">
+        <div class="filter-group">
+          <label for="f-start">Order Date From</label>
+          <input type="date" id="f-start" />
+        </div>
+        <div class="filter-group">
+          <label for="f-end">Order Date To</label>
+          <input type="date" id="f-end" />
+        </div>
+        <div class="filter-group">
+          <label for="f-cat">Category</label>
+          <select id="f-cat"><option value="">All Categories</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-reason">Return Reason</label>
+          <select id="f-reason"><option value="">All Reasons (Incl. Non-Returned)</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-search">Search Product ID / Name</label>
+          <input type="text" id="f-search" placeholder="e.g. P0013 or Fashion" />
+        </div>
+        <button class="btn-reset" id="btn-reset">Reset Filters</button>
+      </section>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="label">Total Orders</div><div class="val" id="k-orders">—</div><div class="sub" id="k-delivered">—</div></div>
+          <div class="kpi teal"><div class="label">Returned Orders</div><div class="val" id="k-returned">—</div><div class="sub" id="k-partial">—</div></div>
+          <div class="kpi coral"><div class="label">Order Return Rate</div><div class="val" id="k-rate">—</div><div class="sub" id="k-deliv-rate">—</div></div>
+          <div class="kpi navy"><div class="label">Total Refund Amount</div><div class="val" id="k-refund">—</div><div class="sub" id="k-ref-sales">—</div></div>
+          <div class="kpi"><div class="label">Avg Refund / Return</div><div class="val" id="k-avg-ref">—</div><div class="sub" id="k-days">—</div></div>
+          <div class="kpi amber"><div class="label">True Orphan Returns</div><div class="val" id="k-orphans">—</div><div class="sub" id="k-pq-sub">—</div></div>
+        </div>
+
+        <div class="note">
+          <strong>Methodology Note:</strong> Raw <code>returns.csv</code> tracks <code>refund_amount</code> without <code>return_quantity</code>, so return rates are reported on an <strong>order basis</strong> (and separately on a delivered-order basis and refund-to-sales value ratio). Selecting a specific Return Reason filters to returned orders for that reason.
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Monthly Return Rate &amp; Refund Exposure <span class="hint">Cohort by order month</span></h2>
+            <div class="chart-box tall"><canvas id="c-monthly"></canvas></div>
+          </div>
+          <div class="card">
+            <h2>Top Return Reasons <span class="hint">Count &amp; share %</span></h2>
+            <div class="chart-box tall"><canvas id="c-reasons"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h2>Category Return Rate (%) <span class="hint">Order vs Delivered</span></h2>
+            <div class="chart-box"><canvas id="c-cat-rate"></canvas></div>
+          </div>
+          <div class="card">
+            <h2>Refund Exposure by Category <span class="hint">₹ Lakhs</span></h2>
+            <div class="chart-box"><canvas id="c-cat-ref"></canvas></div>
+          </div>
+          <div class="card">
+            <h2>Top 10 High-Return Products <span class="hint">Min 10 orders in filter</span></h2>
+            <div class="chart-box"><canvas id="c-top-prod"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRODUCTS & 5-SKU VERIFICATION -->
+      <section class="tab-panel" id="tab-products">
+        <div class="card">
+          <h2>Objective 2 — Manual Verification (5 Selected Products) <span class="hint">Baseline cleaned dataset (Python = Oracle SQL)</span></h2>
+          <div class="table-wrap">
+            <table id="t-manual">
+              <thead>
+                <tr>
+                  <th>Product ID</th><th>Product Name</th><th>Category</th>
+                  <th class="num">Total Orders</th><th class="num">Delivered</th><th class="num">Returned</th>
+                  <th>Manual Check Formula</th><th class="num">Total Refund (₹)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Product-Wise Performance (Filtered) <span class="hint" id="prod-count-hint"></span></h2>
+          <div class="table-wrap">
+            <table id="t-products">
+              <thead>
+                <tr>
+                  <th>Product ID</th><th>Product Name</th><th>Category</th>
+                  <th class="num">Orders</th><th class="num">Delivered</th><th class="num">Returned</th>
+                  <th class="num">Order Ret %</th><th class="num">Deliv Ret %</th>
+                  <th class="num">Order Value (₹)</th><th class="num">Refund (₹)</th><th class="num">Ref/Sales %</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DATA QUALITY AUDIT -->
+      <section class="tab-panel" id="tab-quality">
+        <div class="card">
+          <h2>Before vs After Cleaning Summary <span class="hint">All 4 raw tables (3,200 → 3,158 rows)</span></h2>
+          <div class="table-wrap">
+            <table id="t-dq-summary">
+              <thead>
+                <tr>
+                  <th>Table</th><th class="num">Raw Rows</th><th class="num">Cleaned</th>
+                  <th class="num">Quarantined</th><th class="num">Retention %</th>
+                  <th class="num">Raw Dup PKs</th><th class="num">Clean Dup PKs</th><th class="num">Issues Logged</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="note">
+          <strong>Cascading Orphan Discovery:</strong> Because <code>01_generate_data.py</code> overwrites existing PKs in place to simulate duplicates (<code>C0056→C0055</code>, <code>P0046→P0045</code>, <code>O00071→O00070</code>), it created <strong>2 true orphan returns</strong> (<code>R00060→O99999</code>, <code>R00286→O00071</code>) and <strong>23 orphan-FK orders</strong> (3 missing <code>C0056</code>, 18 missing <code>P0046</code>, plus <code>C9999</code> &amp; <code>P9999</code>). All are logged below rather than silently dropped.
+        </div>
+
+        <div class="card">
+          <h2>
+            Itemized Data-Quality Issue Log
+            <span class="hint">
+              Severity:
+              <select id="f-sev" style="padding:3px 6px;border-radius:4px;border:1px solid #CBD5E1;font-size:0.76rem;">
+                <option value="">All</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </span>
+          </h2>
+          <div class="table-wrap">
+            <table id="t-dq-issues">
+              <thead>
+                <tr>
+                  <th>Table</th><th class="num">Row#</th><th>Record ID</th><th>Column</th>
+                  <th>Issue Type</th><th>Raw Value</th><th>Action Taken</th><th>Cleaned</th><th>Severity</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ER DIAGRAM & REPORTS -->
+      <section class="tab-panel" id="tab-reports">
+        <div class="card">
+          <h2>Project Deliverables — PDF Reports &amp; Audit CSV</h2>
+          <div class="dl-grid">
+            <div class="dl-card">
+              <div><h3>Problem Statement &amp; KPIs</h3><p>Deliverable 1: Objectives, 5 business questions, dataset design, and exact KPI formulas.</p></div>
+              <a href="assets/problem_statement_and_kpis.pdf" target="_blank">Open PDF</a>
+            </div>
+            <div class="dl-card">
+              <div><h3>Data Quality Audit Report</h3><p>Deliverable 9: Before/after table metrics, orphan return breakdown &amp; full 63-issue log.</p></div>
+              <a href="assets/data_quality_report.pdf" target="_blank">Open PDF</a>
+            </div>
+            <div class="dl-card">
+              <div><h3>Business Insights Summary</h3><p>Deliverable 10: Executive findings answering Q1–Q5 with embedded charts &amp; recommendations.</p></div>
+              <a href="assets/business_insights.pdf" target="_blank">Open PDF</a>
+            </div>
+            <div class="dl-card">
+              <div><h3>Data Quality CSV Log</h3><p>Machine-readable itemized log of all detected raw anomalies for Excel or Power BI.</p></div>
+              <a href="assets/data_quality_report.csv" download>Download CSV</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Oracle SQL Relational ER Diagram &amp; Audit Schema</h2>
+          <img class="diagram" src="assets/er_diagram.png" alt="ER Diagram showing Customers, Products, Orders, Returns and Audit tables" />
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    Product Returns &amp; Refund Analysis &bull; B.Tech 2nd Year Data Analytics Project &bull; Built with Python (Pandas), Oracle SQL, Power BI &amp; Chart.js
+  </footer>
+
+  <script>
+    const fmtINR = (n, short = false) => {
+      if (short) {
+        if (Math.abs(n) >= 1e7) return "₹" + (n / 1e7).toFixed(2) + " Cr";
+        if (Math.abs(n) >= 1e5) return "₹" + (n / 1e5).toFixed(2) + " L";
+        if (Math.abs(n) >= 1e3) return "₹" + (n / 1e3).toFixed(1) + " K";
+      }
+      return "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+    const fmtInt = (n) => Number(n).toLocaleString("en-IN");
+
+    let DATA = null;
+    const charts = {};
+
+    const destroyChart = (k) => { if (charts[k]) { charts[k].destroy(); delete charts[k]; } };
+
+    function getFilteredOrders() {
+      const s = document.getElementById("f-start").value;
+      const e = document.getElementById("f-end").value;
+      const cat = document.getElementById("f-cat").value;
+      const reason = document.getElementById("f-reason").value;
+      const q = document.getElementById("f-search").value.trim().toLowerCase();
+      return DATA.orders.filter(r => {
+        if (s && r[4] < s) return false;
+        if (e && r[4] > e) return false;
+        if (cat && r[3] !== cat) return false;
+        if (reason && r[11] !== reason) return false;
+        if (q && !(r[1].toLowerCase().includes(q) || r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q))) return false;
+        return true;
+      });
+    }
+
+    function render() {
+      const rows = getFilteredOrders();
+      const totalOrders = rows.length;
+      let delivered = 0, returned = 0, partial = 0, orderVal = 0, totalRef = 0, daysSum = 0, daysCnt = 0;
+
+      const byMonth = new Map();
+      const byCat = new Map();
+      const byReason = new Map();
+      const byProd = new Map();
+
+      for (const r of rows) {
+        const [, pid, pname, cat, , omonth, ostatus, , total, isRet, , reason, refund, , , isPartial, days] = r;
+        orderVal += total;
+        if (ostatus === "Delivered") delivered++;
+        if (isRet) {
+          returned++;
+          totalRef += refund;
+          if (isPartial === "Yes") partial++;
+          if (days !== null && days !== undefined) { daysSum += days; daysCnt++; }
+          byReason.set(reason || "Unknown", (byReason.get(reason || "Unknown") || 0) + 1);
+        }
+
+        const m = byMonth.get(omonth) || { orders: 0, ret: 0, ref: 0 };
+        m.orders++; if (isRet) { m.ret++; m.ref += refund; }
+        byMonth.set(omonth, m);
+
+        const c = byCat.get(cat) || { orders: 0, deliv: 0, ret: 0, ref: 0 };
+        c.orders++; if (ostatus === "Delivered") c.deliv++; if (isRet) { c.ret++; c.ref += refund; }
+        byCat.set(cat, c);
+
+        const p = byProd.get(pid) || { pid, pname, cat, orders: 0, deliv: 0, ret: 0, val: 0, ref: 0 };
+        p.orders++; p.val += total; if (ostatus === "Delivered") p.deliv++; if (isRet) { p.ret++; p.ref += refund; }
+        byProd.set(pid, p);
+      }
+
+      const ordRate = totalOrders ? (returned / totalOrders * 100) : 0;
+      const delRate = delivered ? (returned / delivered * 100) : 0;
+      const refSales = orderVal ? (totalRef / orderVal * 100) : 0;
+      const avgRef = returned ? (totalRef / returned) : 0;
+      const avgDays = daysCnt ? (daysSum / daysCnt) : 0;
+
+      document.getElementById("k-orders").textContent = fmtInt(totalOrders);
+      document.getElementById("k-delivered").textContent = `${fmtInt(delivered)} Delivered`;
+      document.getElementById("k-returned").textContent = fmtInt(returned);
+      document.getElementById("k-partial").textContent = `${fmtInt(partial)} Partial Refunds`;
+      document.getElementById("k-rate").textContent = `${ordRate.toFixed(2)}%`;
+      document.getElementById("k-deliv-rate").textContent = `Delivered: ${delRate.toFixed(2)}%`;
+      document.getElementById("k-refund").textContent = fmtINR(totalRef, true);
+      document.getElementById("k-ref-sales").textContent = `${refSales.toFixed(1)}% of Order Value`;
+      document.getElementById("k-avg-ref").textContent = fmtINR(avgRef, true);
+      document.getElementById("k-days").textContent = `Avg ${avgDays.toFixed(1)} days to return`;
+      document.getElementById("k-orphans").textContent = DATA.meta.true_orphan_returns;
+      document.getElementById("k-pq-sub").textContent = `+${DATA.meta.parent_quarantined_returns} parent quarantined (${DATA.meta.total_issues_logged} total issues)`;
+
+      // Chart 1: Monthly Combo
+      const months = Array.from(byMonth.keys()).sort();
+      destroyChart("monthly");
+      charts.monthly = new Chart(document.getElementById("c-monthly"), {
+        type: "bar",
+        data: {
+          labels: months,
+          datasets: [
+            { label: "Refund (₹ Lakhs)", data: months.map(k => +(byMonth.get(k).ref / 1e5).toFixed(2)), backgroundColor: "#BFDBFE", yAxisID: "y", order: 2 },
+            { label: "Order Return Rate %", type: "line", data: months.map(k => +(byMonth.get(k).ret / byMonth.get(k).orders * 100).toFixed(2)), borderColor: "#DC2626", backgroundColor: "#DC2626", tension: 0.25, pointRadius: 2.5, borderWidth: 2, yAxisID: "y1", order: 1 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "₹ Lakhs" } },
+            y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "Return Rate %" } }
+          }
+        }
+      });
+
+      // Chart 2: Reasons
+      const reasonEntries = Array.from(byReason.entries()).sort((a, b) => b[1] - a[1]);
+      destroyChart("reasons");
+      charts.reasons = new Chart(document.getElementById("c-reasons"), {
+        type: "bar",
+        data: {
+          labels: reasonEntries.map(e => e[0]),
+          datasets: [{ label: "Returns", data: reasonEntries.map(e => e[1]), backgroundColor: reasonEntries.map((_, i) => i === 0 ? "#DC2626" : "#0D9488"), borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: "y", responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.raw} returns (${returned ? (ctx.raw/returned*100).toFixed(1) : 0}%)` } } }
+        }
+      });
+
+      // Chart 3 & 4: Category
+      const cats = Array.from(byCat.entries()).sort((a, b) => (b[1].ret / b[1].orders) - (a[1].ret / a[1].orders));
+      destroyChart("catRate");
+      charts.catRate = new Chart(document.getElementById("c-cat-rate"), {
+        type: "bar",
+        data: {
+          labels: cats.map(c => c[0]),
+          datasets: [
+            { label: "Order Ret %", data: cats.map(c => +(c[1].ret / c[1].orders * 100).toFixed(1)), backgroundColor: "#1D6FA5", borderRadius: 3 },
+            { label: "Delivered Ret %", data: cats.map(c => c[1].deliv ? +(c[1].ret / c[1].deliv * 100).toFixed(1) : 0), backgroundColor: "#0D9488", borderRadius: 3 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+
+      const catsRef = Array.from(byCat.entries()).sort((a, b) => b[1].ref - a[1].ref);
+      destroyChart("catRef");
+      charts.catRef = new Chart(document.getElementById("c-cat-ref"), {
+        type: "bar",
+        data: {
+          labels: catsRef.map(c => c[0]),
+          datasets: [{ label: "Refund (₹ Lakhs)", data: catsRef.map(c => +(c[1].ref / 1e5).toFixed(2)), backgroundColor: "#0F2744", borderRadius: 4 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      // Chart 5: Top 10 Products
+      const prodsArr = Array.from(byProd.values()).map(p => ({
+        ...p,
+        ordRate: p.orders ? p.ret / p.orders * 100 : 0,
+        delRate: p.deliv ? p.ret / p.deliv * 100 : 0,
+        refSales: p.val ? p.ref / p.val * 100 : 0,
+      })).sort((a, b) => b.ordRate - a.ordRate || b.ret - a.ret);
+      const minOrd = prodsArr.some(p => p.orders >= 10) ? 10 : 1;
+      const top10 = prodsArr.filter(p => p.orders >= minOrd).slice(0, 10);
+      destroyChart("topProd");
+      charts.topProd = new Chart(document.getElementById("c-top-prod"), {
+        type: "bar",
+        data: {
+          labels: top10.map(p => p.pid),
+          datasets: [{ label: "Order Return Rate %", data: top10.map(p => +p.ordRate.toFixed(1)), backgroundColor: "#DC2626", borderRadius: 3 }]
+        },
+        options: {
+          indexAxis: "y", responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => { const p = top10[ctx.dataIndex]; return `${p.pname}: ${ctx.raw}% (${p.ret}/${p.orders} orders)`; } } } },
+          scales: { x: { beginAtZero: true } }
+        }
+      });
+
+      // Products table
+      document.getElementById("prod-count-hint").textContent = `${prodsArr.length} products matching filter`;
+      document.querySelector("#t-products tbody").innerHTML = prodsArr.map(p => `
+        <tr>
+          <td><strong>${p.pid}</strong></td><td>${p.pname}</td><td>${p.cat}</td>
+          <td class="num">${p.orders}</td><td class="num">${p.deliv}</td><td class="num">${p.ret}</td>
+          <td class="num"><strong>${p.ordRate.toFixed(2)}%</strong></td>
+          <td class="num">${p.delRate.toFixed(2)}%</td>
+          <td class="num">${fmtINR(p.val)}</td>
+          <td class="num">${fmtINR(p.ref)}</td>
+          <td class="num">${p.refSales.toFixed(2)}%</td>
+        </tr>`).join("");
+    }
+
+    function renderStaticTables() {
+      document.querySelector("#t-manual tbody").innerHTML = DATA.manual_validation.map(r => `
+        <tr>
+          <td><strong>${r.product_id}</strong></td><td>${r.product_name}</td><td>${r.category}</td>
+          <td class="num">${r.total_orders}</td><td class="num">${r.delivered_orders}</td><td class="num">${r.returned_orders}</td>
+          <td><code>${r.manual_check_formula}</code></td><td class="num">${fmtINR(r.total_refund_amount)}</td>
+        </tr>`).join("");
+
+      document.querySelector("#t-dq-summary tbody").innerHTML = DATA.dq_summary.map(r => `
+        <tr>
+          <td><strong>${r.table_name}</strong></td><td class="num">${r.raw_rows}</td><td class="num">${r.cleaned_rows}</td>
+          <td class="num">${r.quarantined_rows}</td><td class="num">${Number(r.retention_rate_pct).toFixed(2)}%</td>
+          <td class="num">${r.raw_duplicate_pks}</td><td class="num">${r.cleaned_duplicate_pks}</td><td class="num">${r.total_issues_logged}</td>
+        </tr>`).join("");
+
+      renderIssues();
+    }
+
+    function renderIssues() {
+      const sev = document.getElementById("f-sev").value;
+      const list = DATA.dq_issues.filter(i => !sev || i.severity === sev);
+      document.querySelector("#t-dq-issues tbody").innerHTML = list.map(i => `
+        <tr>
+          <td>${i.table_name}</td><td class="num">${i.raw_row_number}</td><td><strong>${i.record_id}</strong></td>
+          <td>${i.column_name}</td><td>${i.issue_type}</td><td>${i.raw_value || "<em>blank</em>"}</td>
+          <td>${i.action_taken}</td><td>${i.cleaned_value || "<em>NULL</em>"}</td>
+          <td><span class="sev ${i.severity}">${i.severity}</span></td>
+        </tr>`).join("");
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("data/dashboard_data.json");
+        DATA = await res.json();
+        document.getElementById("meta-range").textContent = `${DATA.meta.min_date} to ${DATA.meta.max_date}`;
+        document.getElementById("f-start").value = DATA.meta.min_date;
+        document.getElementById("f-end").value = DATA.meta.max_date;
+
+        const catSel = document.getElementById("f-cat");
+        DATA.meta.categories.forEach(c => catSel.insertAdjacentHTML("beforeend", `<option value="${c}">${c}</option>`));
+        const rSel = document.getElementById("f-reason");
+        DATA.meta.reasons.forEach(r => rSel.insertAdjacentHTML("beforeend", `<option value="${r}">${r}</option>`));
+
+        ["f-start", "f-end", "f-cat", "f-reason", "f-search"].forEach(id =>
+          document.getElementById(id).addEventListener("input", render)
+        );
+        document.getElementById("f-sev").addEventListener("change", renderIssues);
+        document.getElementById("btn-reset").addEventListener("click", () => {
+          document.getElementById("f-start").value = DATA.meta.min_date;
+          document.getElementById("f-end").value = DATA.meta.max_date;
+          document.getElementById("f-cat").value = "";
+          document.getElementById("f-reason").value = "";
+          document.getElementById("f-search").value = "";
+          render();
+        });
+
+        document.querySelectorAll("nav.tabs button").forEach(btn => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+            document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+            btn.classList.add("active");
+            document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+            if (btn.dataset.tab === "overview") render();
+          });
+        });
+
+        document.getElementById("loading").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        renderStaticTables();
+        render();
+      } catch (err) {
+        document.getElementById("loading").textContent = "Failed to load dashboard data: " + err.message;
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

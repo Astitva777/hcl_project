@@ -117,7 +117,13 @@ hcl-project/
 │   ├── 02_data_cleaning.py         # Pandas cleaning + full audit logging & quarantine
 │   ├── 03_data_merging.py          # Integration, KPI snapshot & 5-product validation
 │   ├── 04_generate_sql_inserts.py  # Generates Oracle INSERT script & SQL*Loader .ctl files
-│   └── 05_generate_visuals_and_reports.py  # ER diagram, charts, mockup & PDF reports
+│   ├── 05_generate_visuals_and_reports.py  # ER diagram, charts, mockup & PDF reports
+│   └── 06_build_web_dashboard.py   # Builds static interactive Vercel dashboard under public/
+├── public/                         # Vercel-ready static web dashboard (Chart.js + PDFs)
+│   ├── index.html                  # Interactive dashboard with live cross-filtering
+│   ├── data/dashboard_data.json    # Compact cleaned dataset (1,972 orders, 588 returns)
+│   └── assets/                     # PDF reports, CSV audit log & ER diagram
+├── vercel.json                     # Static deployment config (skips Python runtime error)
 ├── notebooks/
 │   └── exploratory_analysis.ipynb  # Interactive EDA & verification notebook
 ├── sql/
@@ -169,7 +175,23 @@ Run in order:
 
 *(For bulk loading via SQL*Loader instead of `INSERT` statements, `.ctl` files are provided in `sql/sqlldr/`.)*
 
-### 3. Power BI Dashboard (`returns_dashboard.pbix`)
+### 3. Deploy Interactive Web Dashboard on Vercel
+Because this repo includes `requirements.txt` for local analytics, Vercel previously auto-detected Python and failed with `PYTHON_ENTRYPOINT_NOT_FOUND`. This is now resolved via `vercel.json` + the static interactive web dashboard in `public/`.
+
+1. In Vercel, **import/connect** `Astitva777/hcl_project` (note: **no trailing underscore**).
+2. `vercel.json` automatically configures:
+   - **Framework Preset:** `Other`
+   - **Install Command:** *(empty)*
+   - **Build Command:** *(empty)*
+   - **Output Directory:** `public`
+3. Click **Deploy** — live in ~2 seconds with interactive date/category/reason/search slicers, Chart.js visualizations, 5-product verification table, filterable 63-issue Data Quality audit log, ER diagram, and PDF downloads.
+
+To rebuild the web dashboard after updating cleaned CSVs:
+```powershell
+.\.venv\Scripts\python.exe src\06_build_web_dashboard.py
+```
+
+### 4. Power BI Dashboard (`returns_dashboard.pbix`)
 Open **Power BI Desktop** and follow [`powerbi/README_PowerBI_Setup.md`](powerbi/README_PowerBI_Setup.md) using `powerbi/theme.json`, `powerbi/measures.dax`, and `data/cleaned/` (or your Oracle views). Save the finished file as `powerbi/returns_dashboard.pbix`.
 
 ---
