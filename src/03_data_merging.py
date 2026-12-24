@@ -26,6 +26,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from logging_utils import get_logger
+
+log = get_logger("data_merging")
+
 ROOT = Path(__file__).resolve().parents[1]
 CLEAN_DIR = ROOT / "data" / "cleaned"
 REPORTS_DIR = ROOT / "reports"
@@ -316,6 +320,7 @@ def main() -> None:
     with (CLEAN_DIR / "kpi_snapshot.json").open("w", encoding="utf-8") as f:
         json.dump(snapshot, f, indent=2)
 
+    log.info("Merged %d orders and %d returns; KPI snapshot written.", total_orders, total_returns)
     print("=== OVERALL KPI SNAPSHOT ===")
     for k in [
         "total_orders", "delivered_orders", "total_returned_orders",

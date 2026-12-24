@@ -23,6 +23,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from logging_utils import get_logger
+
+log = get_logger("data_cleaning")
+
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
 CLEAN_DIR = ROOT / "data" / "cleaned"
@@ -689,6 +693,7 @@ def main() -> None:
     summary_df.to_csv(REPORTS_DIR / "data_quality_summary.csv", index=False)
     issues_df.to_csv(REPORTS_DIR / "data_quality_report.csv", index=False)
 
+    log.info("Cleaning pipeline completed: %d issues logged, %d rows quarantined.", len(issues_df), len(quarantine_df))
     print("=== DATA CLEANING SUMMARY ===")
     print(summary_df.to_string(index=False))
     print(f"\nTotal issues logged: {len(issues_df)}")
